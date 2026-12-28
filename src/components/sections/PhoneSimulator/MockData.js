@@ -631,7 +631,7 @@ export const RANDOM_AVATARS = [
   "https://res.cloudinary.com/dyy8sqeh7/image/upload/v1778678457/mystify/avatar/emoji/w2v0hzetf4idusmloo22.png"
 ];
 
-const getDeterministicAvatar = (seed) => {
+export const getDeterministicAvatar = (seed) => {
   if (!seed) return RANDOM_AVATARS[0];
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -640,6 +640,191 @@ const getDeterministicAvatar = (seed) => {
   const index = Math.abs(hash) % RANDOM_AVATARS.length;
   return RANDOM_AVATARS[index];
 };
+
+export const GROUP_MEMBERS_DIRECTORY = {
+  riya_m: { id: 'riya_m', handle: '@riya_m', color: '#9f7fda', isOnline: true, role: 'Member' },
+  arjun_k: { id: 'arjun_k', handle: '@arjun_k', color: '#4d90d7', isOnline: true, role: 'Member' },
+  lofi_girl: { id: 'lofi_girl', handle: '@lofi_girl', color: '#dab87f', isOnline: true, role: 'Member' },
+  meera_t: { id: 'meera_t', handle: '@meera_t', color: '#7fda9f', isOnline: false, role: 'Member' },
+  anon_42: { id: 'anon_42', handle: '@anon_42', color: '#da7f7f', isOnline: true, role: 'Member' },
+  otaku_warrior: { id: 'otaku_warrior', handle: '@otaku_warrior', color: '#e57c4b', isOnline: true, role: 'Member' },
+  rohan_d: { id: 'rohan_d', handle: '@rohan_d', color: '#6cb4c8', isOnline: false, role: 'Member' },
+  code_ninja: { id: 'code_ninja', handle: '@code_ninja', color: '#a78bfa', isOnline: true, role: 'Member' },
+};
+
+export const mockGroupChats = [
+  {
+    id: 'grp-1',
+    name: 'Late Night Talks',
+    memberCount: 14,
+    unreadCount: 3,
+    isOnline: true,
+    isMuted: false,
+    sortOrder: 1,
+    time: '2m',
+    lastSender: 'riya_m',
+    preview: 'do you ever miss a past version of yourself?',
+    avatars: ['riya_m', 'arjun_k'],
+    members: ['self', 'riya_m', 'arjun_k', 'lofi_girl', 'meera_t', 'anon_42'],
+    messages: [
+      { id: 'g1-s1', type: 'system', text: '@arjun_k joined the group' },
+      {
+        id: 'g1-m1',
+        sender: 'riya_m',
+        time: '2:11 PM',
+        text: 'Do you ever miss a version of yourself you didn’t realize you were outgrowing?'
+      },
+      {
+        id: 'g1-m2',
+        sender: 'arjun_k',
+        time: '2:13 PM',
+        text: 'Yeah. Things felt way lighter back then.'
+      },
+      {
+        id: 'g1-m3',
+        sender: 'arjun_k',
+        time: '2:13 PM',
+        text: 'Even when everything was chaotic.'
+      },
+      {
+        id: 'g1-m4',
+        sender: 'self',
+        isMine: true,
+        time: '2:15 PM',
+        text: 'Maybe we just miss how open everything felt.'
+      },
+      {
+        id: 'g1-m5',
+        sender: 'lofi_girl',
+        time: '2:16 PM',
+        text: 'That actually hit pretty hard.'
+      }
+    ]
+  },
+  {
+    id: 'grp-2',
+    name: 'City Stories',
+    memberCount: 28,
+    unreadCount: 1,
+    isOnline: true,
+    isMuted: false,
+    sortOrder: 3,
+    time: '14m',
+    lastSender: 'arjun_k',
+    preview: 'rooftop at sunset is unmatched',
+    avatars: ['arjun_k', 'meera_t'],
+    members: ['self', 'arjun_k', 'meera_t', 'rohan_d', 'code_ninja'],
+    messages: [
+      {
+        id: 'g2-m1',
+        sender: 'arjun_k',
+        time: '1:50 PM',
+        text: 'Rooftop at sunset is unmatched honestly.'
+      },
+      {
+        id: 'g2-m2',
+        sender: 'meera_t',
+        time: '1:52 PM',
+        text: 'The city feels calm when you look down from up there.'
+      },
+      {
+        id: 'g2-m3',
+        sender: 'self',
+        isMine: true,
+        time: '1:54 PM',
+        text: 'Need to find a good spot like that soon.'
+      }
+    ]
+  },
+  {
+    id: 'grp-3',
+    name: 'Music & Lo-Fi',
+    memberCount: 19,
+    unreadCount: 0,
+    isOnline: true,
+    isMuted: false,
+    sortOrder: 5,
+    time: '42m',
+    lastSender: 'lofi_girl',
+    preview: 'drop your go-to study track',
+    avatars: ['lofi_girl', 'riya_m'],
+    members: ['self', 'lofi_girl', 'riya_m', 'rohan_d'],
+    messages: [
+      {
+        id: 'g3-m1',
+        sender: 'lofi_girl',
+        time: '1:10 PM',
+        text: 'Drop your go-to study track for today.'
+      },
+      {
+        id: 'g3-m2',
+        sender: 'rohan_d',
+        time: '1:14 PM',
+        text: 'Rain sounds + soft piano always works for me.'
+      }
+    ]
+  },
+  {
+    id: 'grp-4',
+    name: 'Anime Club',
+    memberCount: 42,
+    unreadCount: 0,
+    isOnline: false,
+    isMuted: true,
+    sortOrder: 7,
+    time: '2h',
+    lastSender: 'otaku_warrior',
+    preview: 'new episode pacing was so good',
+    avatars: ['otaku_warrior', 'code_ninja'],
+    members: ['self', 'otaku_warrior', 'arjun_k', 'code_ninja', 'rohan_d'],
+    messages: [
+      {
+        id: 'g4-m1',
+        sender: 'otaku_warrior',
+        time: '11:30 AM',
+        text: 'New episode pacing was so good.'
+      },
+      {
+        id: 'g4-m2',
+        sender: 'code_ninja',
+        time: '11:35 AM',
+        text: 'Zero filler and the soundtrack was fire.'
+      }
+    ]
+  },
+  {
+    id: 'grp-5',
+    name: 'Weekend Plans',
+    memberCount: 9,
+    unreadCount: 0,
+    isOnline: false,
+    isMuted: false,
+    sortOrder: 9,
+    time: '5h',
+    lastSender: 'meera_t',
+    preview: 'coffee Saturday morning?',
+    avatars: ['meera_t', 'anon_42'],
+    members: ['self', 'meera_t', 'anon_42', 'riya_m'],
+    messages: [
+      {
+        id: 'g5-m1',
+        sender: 'meera_t',
+        time: '9:05 AM',
+        text: 'Anyone up for coffee Saturday morning?'
+      },
+      {
+        id: 'g5-m2',
+        sender: 'anon_42',
+        time: '9:12 AM',
+        text: 'Count me in.'
+      }
+    ]
+  }
+];
+
+Object.values(GROUP_MEMBERS_DIRECTORY).forEach((member) => {
+  member.avatarImage = getDeterministicAvatar(member.handle);
+});
 
 initialHeroReels.forEach((reel, rIdx) => {
   if (reel.avatarImage) {

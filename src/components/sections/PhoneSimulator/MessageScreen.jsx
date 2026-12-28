@@ -1,12 +1,23 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ChevronLeft, Check, ChevronDown, ChevronUp, Music, Play, Volume1, Volume2, Circle, CircleDot, Activity, Search, Bold, Italic, Link, AtSign, Hash, Home, PlusSquare, MessageCircle, User, Heart, Share2, VolumeX, X, Send, Clock, Bell, Plus, Ghost, Lock, Inbox, Wifi, Battery, Edit, ChevronRight, MoreHorizontal, ArrowRight, BellOff, Trash } from 'lucide-react';
-import { mockConversationsData, moodStyles, mockResultsRiya } from './MockData';
+import { ChevronLeft, Search, Link, MessageCircle, Wifi, Battery, Edit, Plus, MoreHorizontal, ArrowRight } from 'lucide-react';
+import { mockConversationsData, mockGroupChats, mockResultsRiya } from './MockData';
+import {
+  GroupListSection,
+  GroupRow,
+  GroupThreadScreen,
+  CreateGroupSheet
+} from './GroupChatView';
 import userAvatar from '../../../assets/avatar.png';
 
-const MessageScreen = ({ targetUsername, onBack }) => {
+const DM_SORT_ORDER = { c1: 2, c2: 4, c3: 6, c4: 8, c5: 10, c6: 11 };
+
+const MessageScreen = ({ targetUsername, onBack, userProfileData }) => {
   const [activeFilter, setActiveFilter] = useState('All');
   const [conversations, setConversations] = useState(mockConversationsData);
+  const [groups, setGroups] = useState(mockGroupChats);
+  const [selectedGroupId, setSelectedGroupId] = useState(null);
+  const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [selectedChat, setSelectedChat] = useState(() => {
     if (targetUsername) {
       const userProfile = mockResultsRiya.find(u => u.handle === targetUsername || u.handle === `@${targetUsername}`);
@@ -24,22 +35,82 @@ const MessageScreen = ({ targetUsername, onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [newMessages, setNewMessages] = useState([]);
 
-  const filteredConversations = (activeFilter === 'Unread' 
-    ? conversations.filter(c => c.unread) 
-    : conversations).filter(c => 
-      c.handle.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      c.preview.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (c.post && c.post.text.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-    
-  const unreadCount = conversations.filter(c => c.unread).length;
-  
+  const query = searchQuery.trim().toLowerCase();
+
+  const filteredConversations = (activeFilter === 'Unread'
+    ? conversations.filter(c => c.unread)
+    : conversations
+  ).filter(c =>
+    !query ||
+    c.handle.toLowerCase().includes(query) ||
+    c.preview.toLowerCase().includes(query) ||
+    (c.post && c.post.text.toLowerCase().includes(query))
+  );
+
+  const filteredGroups = (activeFilter === 'Unread'
+    ? groups.filter(g => g.unreadCount > 0)
+    : groups
+  ).filter(g =>
+    !query ||
+    g.name.toLowerCase().includes(query) ||
+    g.preview.toLowerCase().includes(query)
+  );
+
+  const unifiedEntries = [
+    ...filteredConversations.map(dm => ({
+      kind: 'dm',
+      key: `dm-${dm.id}`,
+      sortOrder: DM_SORT_ORDER[dm.id] ?? 20,
+      data: dm
+    })),
+    ...filteredGroups.map(group => ({
+      kind: 'group',
+      key: `grp-${group.id}`,
+      sortOrder: group.sortOrder ?? 1,
+      data: group
+    }))
+  ].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const unreadDmCount = conversations.filter(c => c.unread).length;
+  const unreadGroupCount = groups.filter(g => g.unreadCount > 0).length;
+  const totalUnreadCount = unreadDmCount + unreadGroupCount;
+
+  const selectedGroup = selectedGroupId
+    ? groups.find(g => g.id === selectedGroupId) || null
+    : null;
+
   const openChat = (chat) => {
+    setSelectedGroupId(null);
     setSelectedChat(chat);
     setNewMessages([]);
     if (chat.unread) {
       setConversations(prev => prev.map(c => c.id === chat.id ? { ...c, unread: false, unreadCount: null } : c));
     }
+  };
+
+  const openGroup = (group) => {
+    setSelectedChat(null);
+    setSelectedGroupId(group.id);
+    if (group.unreadCount > 0) {
+      setGroups(prev => prev.map(g => g.id === group.id ? { ...g, unreadCount: 0 } : g));
+    }
+  };
+
+  const handleUpdateGroup = (groupId, updater) => {
+    setGroups(prev => prev.map(g => g.id === groupId ? updater(g) : g));
+  };
+
+  const handleCreateGroup = (newGroup) => {
+    setGroups(prev => [newGroup, ...prev]);
+    setShowCreateGroup(false);
+    setActiveFilter('Groups');
+    setSelectedGroupId(newGroup.id);
+  };
+
+  const handleLeaveGroup = (groupId) => {
+    setGroups(prev => prev.filter(g => g.id !== groupId));
+    setSelectedGroupId(null);
+    setActiveFilter('Groups');
   };
 
   const handleSend = () => {
@@ -210,6 +281,7 @@ const MessageScreen = ({ targetUsername, onBack }) => {
   }
 
   return (
+    <>
     <motion.div
       key="step-chat-main"
       initial={{ opacity: 0 }}
@@ -229,7 +301,11 @@ const MessageScreen = ({ targetUsername, onBack }) => {
       <div className="pt-[10px] px-[12px] pb-[8px] flex items-center justify-between">
         <h1 className="text-[15px] font-medium tracking-[-0.01em] text-white">Messages</h1>
         <div className="flex gap-[8px]">
-          <button className="w-[28px] h-[28px] rounded-full bg-[rgba(255,255,255,0.07)] flex items-center justify-center">
+          <button
+            onClick={() => setShowCreateGroup(true)}
+            title="New Group"
+            className="w-[28px] h-[28px] rounded-full bg-[rgba(255,255,255,0.07)] hover:bg-[rgba(255,255,255,0.12)] flex items-center justify-center cursor-pointer transition-colors"
+          >
             <Edit size={14} className="text-white" />
           </button>
         </div>
@@ -240,16 +316,19 @@ const MessageScreen = ({ targetUsername, onBack }) => {
           <button
             key={pill}
             onClick={() => setActiveFilter(pill)}
-            className={`whitespace-nowrap px-[12px] py-[5px] rounded-[20px] text-[10px] font-medium transition-colors ${activeFilter === pill ? 'bg-white text-[#0c0c10]' : 'bg-transparent border border-[rgba(255,255,255,0.1)] text-[rgba(255,255,255,0.45)]'}`}
+            className={`whitespace-nowrap px-[12px] py-[5px] rounded-[20px] text-[10px] font-medium transition-colors flex items-center gap-[5px] cursor-pointer ${activeFilter === pill ? 'bg-white text-[#0c0c10]' : 'bg-transparent border border-[rgba(255,255,255,0.1)] text-[rgba(255,255,255,0.45)]'}`}
           >
             {pill}
+            {pill === 'Groups' && unreadGroupCount > 0 && (
+              <span className="w-[5px] h-[5px] rounded-full bg-[#FF4500]" />
+            )}
           </button>
         ))}
       </div>
 
       {activeFilter === 'Unread' && (
         <div className="px-[12px] pb-[8px] pt-[2px]">
-          <span className="text-[10px] text-[rgba(255,255,255,0.3)]">{unreadCount} unread conversations</span>
+          <span className="text-[10px] text-[rgba(255,255,255,0.3)]">{totalUnreadCount} unread conversations</span>
         </div>
       )}
 
@@ -258,7 +337,7 @@ const MessageScreen = ({ targetUsername, onBack }) => {
           <Search size={14} className="text-[rgba(255,255,255,0.4)] mr-[8px]" />
           <input
             type="text"
-            placeholder="Search messages..."
+            placeholder={activeFilter === 'Groups' ? 'Search groups...' : 'Search messages...'}
             className="flex-1 bg-transparent border-none outline-none text-[11px] text-white placeholder:text-[rgba(255,255,255,0.4)]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -269,57 +348,74 @@ const MessageScreen = ({ targetUsername, onBack }) => {
       <div className="h-[0.5px] bg-[rgba(255,255,255,0.07)] mx-0 my-[4px]" />
 
       <div className="flex-1 overflow-y-auto [scrollbar-width:none]">
-        {activeFilter === 'Groups' || filteredConversations.length === 0 ? (
+        {activeFilter === 'Groups' ? (
+          <GroupListSection
+            groups={filteredGroups}
+            searchQuery={searchQuery}
+            onSelectGroup={openGroup}
+            onOpenCreate={() => setShowCreateGroup(true)}
+          />
+        ) : unifiedEntries.length === 0 ? (
           <div className="flex flex-col items-center pt-[40px] px-[20px]">
             <div className="w-[48px] h-[48px] rounded-full bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center mb-[4px]">
               <MessageCircle size={22} className="text-[rgba(255,255,255,0.2)]" />
             </div>
-            <h3 className="text-[13px] font-medium text-white mb-[4px]">{activeFilter === 'Groups' ? 'Groups coming soon' : 'No messages yet'}</h3>
+            <h3 className="text-[13px] font-medium text-white mb-[4px]">No messages yet</h3>
             <p className="text-[11px] text-[rgba(255,255,255,0.3)] text-center leading-[1.5] max-w-[220px]">
               When someone reaches out about your posts, their messages will appear here.
             </p>
             
-            <div className="mt-[16px] w-full bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded-[12px] p-[10px_12px] flex items-center gap-[8px] cursor-pointer">
+            <button
+              onClick={() => setShowCreateGroup(true)}
+              className="mt-[16px] w-full bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded-[12px] p-[10px_12px] flex items-center gap-[8px] cursor-pointer"
+            >
               <Edit size={16} className="text-[rgba(255,255,255,0.4)]" />
-              <span className="flex-1 text-[12px] text-[rgba(255,255,255,0.5)]">Start a new conversation</span>
+              <span className="flex-1 text-left text-[12px] text-[rgba(255,255,255,0.5)]">Start a new group</span>
               <ArrowRight size={14} className="text-[rgba(255,255,255,0.3)]" />
-            </div>
+            </button>
           </div>
         ) : (
           <div className="flex flex-col pb-[20px]">
-            {filteredConversations.map(conv => (
-              <div
-                key={conv.id}
-                onClick={() => openChat(conv)}
-                className={`flex gap-[10px] p-[10px_12px] border-b-[0.5px] border-[rgba(255,255,255,0.05)] cursor-pointer ${conv.unread ? 'bg-[rgba(255,255,255,0.02)]' : 'bg-[#0c0c10]'}`}
-              >
-                <div className="relative shrink-0">
-                  <img src={conv.avatarImage} className={`w-[40px] h-[40px] rounded-full object-cover ${conv.faded ? 'opacity-70' : ''} ${conv.moreFaded ? 'opacity-40' : ''}`} alt="" />
-                  {conv.isOnline && (
-                    <div className="absolute bottom-0 right-0 w-[10px] h-[10px] rounded-full bg-[#FF4500] border-[2px] border-[#0c0c10]" />
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0 flex flex-col justify-center">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[12px] font-medium text-white">{conv.handle}</span>
-                    <span className="text-[9px] text-[rgba(255,255,255,0.25)] shrink-0">{conv.time}</span>
-                  </div>
-                  <div className={`text-[11px] truncate whitespace-nowrap mt-[1px] ${conv.unread ? 'text-[rgba(255,255,255,0.7)] font-normal' : 'text-[rgba(255,255,255,0.4)]'}`}>
-                    {conv.preview}
+            {unifiedEntries.map(entry =>
+              entry.kind === 'group' ? (
+                <GroupRow
+                  key={entry.key}
+                  group={entry.data}
+                  onSelect={openGroup}
+                />
+              ) : (
+                <div
+                  key={entry.key}
+                  onClick={() => openChat(entry.data)}
+                  className={`flex gap-[10px] p-[10px_12px] border-b-[0.5px] border-[rgba(255,255,255,0.05)] cursor-pointer hover:bg-[rgba(255,255,255,0.03)] transition-colors ${entry.data.unread ? 'bg-[rgba(255,255,255,0.02)]' : 'bg-[#0c0c10]'}`}
+                >
+                  <div className="relative shrink-0">
+                    <img src={entry.data.avatarImage} className={`w-[40px] h-[40px] rounded-full object-cover ${entry.data.faded ? 'opacity-70' : ''} ${entry.data.moreFaded ? 'opacity-40' : ''}`} alt="" />
+                    {entry.data.isOnline && (
+                      <div className="absolute bottom-0 right-0 w-[10px] h-[10px] rounded-full bg-[#FF4500] border-[2px] border-[#0c0c10]" />
+                    )}
                   </div>
 
-                </div>
+                  <div className="flex-1 min-w-0 flex flex-col justify-center">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[12px] font-medium text-white">{entry.data.handle}</span>
+                      <span className="text-[9px] text-[rgba(255,255,255,0.25)] shrink-0">{entry.data.time}</span>
+                    </div>
+                    <div className={`text-[11px] truncate whitespace-nowrap mt-[1px] ${entry.data.unread ? 'text-[rgba(255,255,255,0.7)] font-normal' : 'text-[rgba(255,255,255,0.4)]'}`}>
+                      {entry.data.preview}
+                    </div>
+                  </div>
 
-                <div className="flex flex-col items-end justify-center shrink-0 w-[18px]">
-                  {conv.unread && (
-                    <div className="w-[8px] h-[8px] bg-[#FF4500] rounded-full mt-[4px]" />
-                  )}
+                  <div className="flex flex-col items-end justify-center shrink-0 w-[22px]">
+                    {entry.data.unread && (
+                      <div className="w-[8px] h-[8px] bg-[#FF4500] rounded-full mt-[4px]" />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            )}
             
-            {activeFilter === 'Unread' && filteredConversations.length > 0 && (
+            {activeFilter === 'Unread' && unifiedEntries.length > 0 && (
               <div className="mt-[20px] text-center text-[11px] text-[rgba(255,255,255,0.2)]">
                 All other conversations are read
               </div>
@@ -328,12 +424,38 @@ const MessageScreen = ({ targetUsername, onBack }) => {
         )}
       </div>
 
-      {['All', 'Unread'].includes(activeFilter) && (
-        <button className="absolute bottom-[80px] right-[14px] w-[36px] h-[36px] rounded-full bg-[#FF4500] flex items-center justify-center shadow-lg z-40">
+      <button
+        onClick={() => setShowCreateGroup(true)}
+        title={activeFilter === 'Groups' ? 'New Group' : 'New Message'}
+        className="absolute bottom-[80px] right-[14px] w-[36px] h-[36px] rounded-full bg-[#FF4500] flex items-center justify-center shadow-lg z-40 cursor-pointer transition-transform active:scale-95"
+      >
+        {activeFilter === 'Groups' ? (
+          <Plus size={18} className="text-white" strokeWidth={2.5} />
+        ) : (
           <Edit size={16} className="text-white" />
-        </button>
-      )}
+        )}
+      </button>
     </motion.div>
+
+    <CreateGroupSheet
+      visible={showCreateGroup}
+      onClose={() => setShowCreateGroup(false)}
+      onCreate={handleCreateGroup}
+    />
+
+    <AnimatePresence>
+      {selectedGroup && (
+        <GroupThreadScreen
+          key={`group-${selectedGroup.id}`}
+          group={selectedGroup}
+          userProfileData={userProfileData}
+          onBack={() => setSelectedGroupId(null)}
+          onUpdateGroup={handleUpdateGroup}
+          onLeaveGroup={handleLeaveGroup}
+        />
+      )}
+    </AnimatePresence>
+    </>
   );
 };
 export default MessageScreen;
