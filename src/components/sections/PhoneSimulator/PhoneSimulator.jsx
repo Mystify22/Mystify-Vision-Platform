@@ -541,6 +541,7 @@ const PhoneSimulator = () => {
               <MessageScreen
                 key="step-chat"
                 targetUsername={chatTargetUsername}
+                userProfileData={userProfileData}
                 onBack={() => {
                   setChatTargetUsername(null);
                   setStep(5);
